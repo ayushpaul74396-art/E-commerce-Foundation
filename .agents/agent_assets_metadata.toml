@@ -1,0 +1,20 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "RsSKm4ojgiwgvTSl42Ynr"
+uri = "file://artifacts/shoe-store/public/hero-1.png"
+type = "image"
+title = "Hero banner 1"
+
+[[generated]]
+id = "MLH0aACmPzblXeSnc5L82"
+uri = "file://artifacts/shoe-store/public/hero-2.png"
+type = "image"
+title = "Hero banner 2"
+
+[[generated]]
+id = "02FGbFtuX3f4FbOoz9JLX"
+uri = "file://artifacts/shoe-store/public/hero-3.png"
+type = "image"
+title = "Hero banner 3"
