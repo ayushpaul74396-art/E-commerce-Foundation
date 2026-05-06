@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { useUser } from "@clerk/react";
 import {
@@ -41,7 +42,33 @@ function StatCard({ label, value, icon: Icon, color }: any) {
 
 export function AdminDashboard() {
   const { user } = useUser();
-  const { data: stats, isLoading } = useGetAdminStats({ query: { enabled: !!user, queryKey: getGetAdminStatsQueryKey() } });
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: stats, isLoading, error } = useGetAdminStats({ query: { enabled: !!user, queryKey: getGetAdminStatsQueryKey() } });
+
+  const is403 = (error as any)?.status === 403 || (stats === undefined && !isLoading && !!user);
+  const [bootstrapping, setBootstrapping] = useState(false);
+
+  const handleBootstrap = async () => {
+    setBootstrapping(true);
+    try {
+      const res = await fetch("/api/admin/bootstrap", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        toast({ title: "You are now an Admin! Reloading..." });
+        setTimeout(() => {
+          queryClient.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
+          window.location.reload();
+        }, 1200);
+      } else {
+        toast({ title: data.error ?? "Failed", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Request failed", variant: "destructive" });
+    } finally {
+      setBootstrapping(false);
+    }
+  };
 
   const salesData = (stats as any)?.salesByDay ?? [];
 
@@ -63,11 +90,29 @@ export function AdminDashboard() {
           </div>
         </div>
 
+        {/* No admin access — bootstrap prompt */}
+        {!isLoading && is403 && (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="text-6xl mb-4">🔐</div>
+            <h2 className="text-xl font-black text-gray-900 mb-2">Admin Access Required</h2>
+            <p className="text-sm text-gray-500 mb-6 max-w-sm">
+              No admin accounts exist yet. Click below to promote your account to admin — this only works once while no admins are set up.
+            </p>
+            <Button
+              onClick={handleBootstrap}
+              disabled={bootstrapping}
+              className="bg-primary hover:bg-primary/90 text-white font-black px-8 py-5 text-sm"
+            >
+              {bootstrapping ? "Setting up..." : "Make Me Admin"}
+            </Button>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
           </div>
-        ) : (
+        ) : !is403 && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <StatCard label="Total Orders" value={(stats as any)?.totalOrders ?? 0} icon={Package} color="bg-blue-500" />
             <StatCard label="Today's Revenue" value={`₹${((stats as any)?.todayRevenue ?? 0).toLocaleString("en-IN")}`} icon={TrendingUp} color="bg-green-500" />

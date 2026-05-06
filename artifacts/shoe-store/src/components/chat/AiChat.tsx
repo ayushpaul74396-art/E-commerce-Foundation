@@ -38,13 +38,20 @@ export function AiChat() {
   const sendMessage = async (text: string) => {
     if (!text.trim()) return;
 
+    // Generate a session ID on first message
+    if (!sessionIdRef.current) {
+      const newId = `session_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      sessionIdRef.current = newId;
+      localStorage.setItem('stepstyle_chat_session', newId);
+    }
+
     const newMsg = { role: "user", content: text, id: Date.now() };
     setMessages(prev => [...prev, newMsg]);
     setInput("");
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch('/api/chat/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 

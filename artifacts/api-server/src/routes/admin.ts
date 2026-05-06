@@ -58,6 +58,35 @@ const requireAdmin = async (req: any, res: any, next: any) => {
   next();
 };
 
+// Bootstrap: promote current user to ADMIN if no admins exist yet
+router.post("/admin/bootstrap", async (req: any, res): Promise<void> => {
+  const auth = getAuth(req);
+  const userId = auth?.userId;
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const existingAdmins = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.role, "ADMIN"))
+    .limit(1);
+
+  if (existingAdmins.length > 0) {
+    res.status(403).json({ error: "An admin already exists. Contact them for access." });
+    return;
+  }
+
+  const [user] = await db
+    .insert(usersTable)
+    .values({ id: userId, email: "", name: "", role: "ADMIN" })
+    .onConflictDoUpdate({ target: usersTable.id, set: { role: "ADMIN" } })
+    .returning();
+
+  res.json({ success: true, user });
+});
+
 // Admin stats
 router.get("/admin/stats", requireAdmin, async (_req, res): Promise<void> => {
   const today = new Date();
